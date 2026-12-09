@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtualenv
+.venv/
+venv/
+env/
+
+# Ambiente e segredos
+.env
+*.pem
+*.key
+
+# Banco local, midia privada e logs
+db.sqlite3
+db.sqlite3-journal
+media_private/
+logs/
+staticfiles/
+
+# Editores e sistema
+.DS_Store
+.vscode/
+.idea/
+*.swp

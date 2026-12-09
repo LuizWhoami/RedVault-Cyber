@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sessoes e Seguranca — RedVault</title>
+  <link rel="stylesheet" href="{% static 'css/redvault.css' %}">
+</head>
+<body>
+  <div class="rv-page">
+    <div class="rv-header">
+      <div>
+        <h1 class="rv-title">Sessoes Ativas e Conta</h1>
+        <div class="rv-mono" style="color: var(--rv-text-secondary); font-size: 12px;">Usuario: {{ request.user.get_username }}</div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <a class="rv-btn rv-btn-secondary" href="{% url 'accounts:password_change' %}">Alterar senha</a>
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="rv-btn rv-btn-secondary">Sair</button>
+        </form>
+      </div>
+    </div>
+
+    {% for message in messages %}
+      <div class="rv-alert rv-alert-success">{{ message }}</div>
+    {% endfor %}
+
+    <div class="rv-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <strong>Historico de Sessoes</strong>
+        <form method="post" action="{% url 'accounts:revoke_other_sessions' %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+            Encerrar outras sessoes
+          </button>
+        </form>
+      </div>
+
+      <table class="rv-table">
+        <thead>
+          <tr>
+            <th>Sessao</th>
+            <th>IP</th>
+            <th>Agente</th>
+            <th>Ultimo acesso</th>
+            <th>Status</th>
+            <th>Acao</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td class="rv-mono">
+                {{ s.session_key|slice:":8" }}...
+                {% if s.session_key == current_session_key %}
+                  <span class="rv-badge rv-badge-active">ATUAL</span>
+                {% endif %}
+              </td>
+              <td class="rv-mono">{{ s.ip_address|default:"-" }}</td>
+              <td>{{ s.user_agent|default:"-" }}</td>
+              <td class="rv-mono">{{ s.last_seen_at|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if s.is_active %}
+                  <span class="rv-badge rv-badge-active">ATIVA</span>
+                {% else %}
+                  <span class="rv-badge rv-badge-inactive">ENCERRADA</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.is_active %}
+                  <form method="post" action="{% url 'accounts:revoke_session' s.id %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="rv-btn rv-btn-danger">Revogar</button>
+                  </form>
+                {% else %}
+                  <span style="color: var(--rv-text-muted);">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" style="color: var(--rv-text-muted);">Nenhuma sessao registrada.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}RedVault{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/redvault.css' %}">
+</head>
+<body>
+  <div class="rv-auth-shell">
+    <main class="rv-auth-card">
+      <div class="rv-brand">
+        <span class="rv-brand-mark" aria-hidden="true"></span>
+        <span class="rv-brand-name">REDVAULT</span>
+        <span class="rv-brand-tag">SEC-LAB</span>
+      </div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>
