@@ -21,6 +21,12 @@
       <a class="rv-btn rv-btn-secondary" href="{% url 'evidence:gallery' machine.slug %}">
         Evidencias
       </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'exports:machine_markdown' machine.slug %}">
+        Exportar .md
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'exports:machine_zip' machine.slug %}">
+        Exportar .zip
+      </a>
       <a class="rv-btn rv-btn-secondary" href="{% url 'ctf:machine_detail' machine.slug %}">
         Detalhes da maquina
       </a>

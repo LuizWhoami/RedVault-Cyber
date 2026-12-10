@@ -10,5 +10,6 @@ urlpatterns = [
     path("ctf/", include("ctf.urls")),
     path("workspace/", include("workspace.urls")),
     path("evidence/", include("evidence.urls")),
+    path("exports/", include("exports.urls")),
     path("", include("core.urls")),
 ]
