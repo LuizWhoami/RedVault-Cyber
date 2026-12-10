@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/kb</span>$ methodology --phases {{ phases|length }} --tools {{ tools|length }}
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        Biblioteca operacional de metodologias, ferramentas, comandos parametrizados e tecnicas estudadas.
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a class="rv-btn rv-btn-secondary" href="{% url 'core:dashboard' %}">Voltar ao Dashboard</a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'knowledge:home' %}{% if selected_phase %}?phase={{ selected_phase.slug }}{% endif %}{% if only_favorites %}{% if selected_phase %}&{% else %}?{% endif %}favorites=0{% else %}{% if selected_phase %}&{% else %}?{% endif %}favorites=1{% endif %}">
+        {% if only_favorites %}Mostrar todos{% else %}Apenas favoritos{% endif %}
+      </a>
+    </div>
+  </div>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-active rv-mono">FASE</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Fases e Categorias</h2>
+      </div>
+      {% if selected_phase %}
+        <a href="{% url 'knowledge:home' %}" class="rv-mono" style="font-size: 12px;">limpar filtro</a>
+      {% endif %}
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% for phase in phases %}
+        <a
+          class="rv-btn rv-btn-secondary"
+          style="{% if selected_phase and selected_phase.pk == phase.pk %}border-color: var(--rv-accent); color: var(--rv-accent); background-color: var(--rv-accent-soft);{% endif %}"
+          href="{% url 'knowledge:home' %}?phase={{ phase.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+        >
+          {{ phase.name }}
+        </a>
+      {% endfor %}
+    </div>
+    {% if selected_phase and selected_phase.summary %}
+      <p style="margin: 12px 0 0; color: var(--rv-text-secondary); font-size: 13px;">{{ selected_phase.summary }}</p>
+    {% endif %}
+  </section>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-inactive rv-mono">ENV</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Variaveis Reutilizaveis para Comandos</h2>
+      </div>
+      <span class="rv-mono" style="font-size: 11px; color: var(--rv-accent);">LIVE SUBSTITUTION</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;">
+      <div>
+        <label class="rv-label rv-mono">{IP}</label>
+        <input type="text" class="rv-input rv-mono" data-rv-var="IP" placeholder="10.10.10.10">
+      </div>
+      <div>
+        <label class="rv-label rv-mono">{DOMAIN}</label>
+        <input type="text" class="rv-input rv-mono" data-rv-var="DOMAIN" placeholder="alvo.htb">
+      </div>
+      <div>
+        <label class="rv-label rv-mono">{PORT}</label>
+        <input type="text" class="rv-input rv-mono" data-rv-var="PORT" placeholder="80">
+      </div>
+      <div>
+        <label class="rv-label rv-mono">{URL}</label>
+        <input type="text" class="rv-input rv-mono" data-rv-var="URL" placeholder="http://10.10.10.10">
+      </div>
+      <div>
+        <label class="rv-label rv-mono">{WORDLIST}</label>
+        <input type="text" class="rv-input rv-mono" data-rv-var="WORDLIST" placeholder="/usr/share/wordlists/dirb/common.txt">
+      </div>
+    </div>
+  </section>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-active rv-mono">CMD</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Banco de Comandos ({{ commands|length }})</h2>
+      </div>
+    </div>
+    {% for cmd in commands %}
+      <div style="padding: 12px 0; border-bottom: 1px solid var(--rv-border-subtle);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+          <div>
+            <strong>{{ cmd.title }}</strong>
+            <span class="rv-badge rv-badge-active" style="margin-left: 6px;">{{ cmd.tool.name }}</span>
+            <span class="rv-badge rv-badge-inactive">{{ cmd.get_level_display }}</span>
+            {% if cmd.is_custom %}<span class="rv-badge rv-badge-active">CUSTOM</span>{% endif %}
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button
+              type="button"
+              class="rv-btn rv-btn-secondary"
+              style="padding: 4px 10px; font-size: 12px;"
+              data-rv-copy-cmd="#cmd-code-{{ cmd.id }}"
+            >
+              Copiar
+            </button>
+            <form method="post" action="{% url 'knowledge:toggle_favorite_command' cmd.id %}" style="margin: 0;">
+              {% csrf_token %}
+              <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;">
+                {% if cmd.id in fav_cmd_ids %}Favorito (*){% else %}Favoritar{% endif %}
+              </button>
+            </form>
+            {% if cmd.is_custom and cmd.created_by_id == request.user.id %}
+              <form method="post" action="{% url 'knowledge:delete_custom_command' cmd.id %}" style="margin: 0;" onsubmit="return confirm('Excluir comando {{ cmd.title }}?');">
+                {% csrf_token %}
+                <button type="submit" class="rv-btn rv-btn-danger">Excluir</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        <pre id="cmd-code-{{ cmd.id }}" data-rv-cmd-text style="margin: 0 0 6px; padding: 10px 12px; background: #06090e; border: 1px solid var(--rv-border); border-radius: 6px; overflow-x: auto; color: var(--rv-accent);">{{ cmd.command_template }}</pre>
+        {% if cmd.explanation %}
+          <div style="font-size: 12px; color: var(--rv-text-secondary);">{{ cmd.explanation }}</div>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p style="margin: 0; color: var(--rv-text-muted);">Nenhum comando encontrado com os filtros atuais.</p>
+    {% endfor %}
+  </section>
+
+  <section class="rv-grid-2" style="margin-bottom: 18px;">
+    <div class="rv-card">
+      <div class="rv-card-header">
+        <div>
+          <span class="rv-badge rv-badge-inactive rv-mono">TOOLS</span>
+          <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Ferramentas ({{ tools|length }})</h2>
+        </div>
+      </div>
+      <table class="rv-table">
+        <thead>
+          <tr>
+            <th>Ferramenta</th>
+            <th>Categoria</th>
+            <th>Acoes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tool in tools %}
+            <tr>
+              <td>
+                <a href="{% url 'knowledge:tool_detail' tool.slug %}"><strong>{{ tool.name }}</strong></a>
+                {% if tool.is_custom %}<span class="rv-badge rv-badge-active">CUSTOM</span>{% endif %}
+              </td>
+              <td style="color: var(--rv-text-secondary);">{{ tool.category_label }}</td>
+              <td style="white-space: nowrap;">
+                <div style="display: inline-flex; gap: 6px; align-items: center;">
+                  <form method="post" action="{% url 'knowledge:toggle_favorite_tool' tool.id %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 4px 8px; font-size: 11px;">
+                      {% if tool.id in fav_tool_ids %}Remover fav{% else %}Favoritar{% endif %}
+                    </button>
+                  </form>
+                  {% if tool.is_custom and tool.created_by_id == request.user.id %}
+                    <form method="post" action="{% url 'knowledge:delete_custom_tool' tool.id %}" style="margin: 0;" onsubmit="return confirm('Excluir ferramenta {{ tool.name }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="rv-btn rv-btn-danger">Excluir</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="3" style="color: var(--rv-text-muted);">Nenhuma ferramenta encontrada.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rv-card">
+      <div class="rv-card-header">
+        <div>
+          <span class="rv-badge rv-badge-inactive rv-mono">PLAYBOOK</span>
+          <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Metodologia &amp; Tecnicas ({{ techniques|length }})</h2>
+        </div>
+      </div>
+      {% for tech in techniques %}
+        <div style="padding: 10px 0; border-bottom: 1px solid var(--rv-border-subtle);">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <strong>{{ tech.title }}</strong>
+              <span class="rv-badge rv-badge-inactive">{{ tech.phase.name }}</span>
+              {% if tech.is_custom %}<span class="rv-badge rv-badge-active">CUSTOM</span>{% endif %}
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <form method="post" action="{% url 'knowledge:toggle_studied_technique' tech.id %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 4px 8px; font-size: 11px;">
+                  {% if tech.id in studied_ids %}Estudada{% else %}Marcar estudada{% endif %}
+                </button>
+              </form>
+              {% if tech.is_custom and tech.created_by_id == request.user.id %}
+                <form method="post" action="{% url 'knowledge:delete_custom_technique' tech.id %}" style="margin: 0;" onsubmit="return confirm('Excluir tecnica {{ tech.title }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="rv-btn rv-btn-danger">Excluir</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+          <p style="margin: 6px 0 0; font-size: 13px; color: var(--rv-text-secondary);">{{ tech.summary }}</p>
+          {% if tech.details %}
+            <div class="rv-mono" style="margin-top: 4px; font-size: 12px; color: var(--rv-text-muted);">{{ tech.details }}</div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p style="margin: 0; color: var(--rv-text-muted);">Nenhuma tecnica encontrada.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rv-grid-2">
+    <div class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">+ Cadastrar Ferramenta Personalizada</h2>
+      </div>
+      <form method="post" action="{% url 'knowledge:create_custom_tool' %}">
+        {% csrf_token %}
+        {% for field in tool_form %}
+          <div class="rv-field">
+            <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="rv-btn">Salvar Ferramenta</button>
+      </form>
+    </div>
+
+    <div>
+      <div class="rv-card" style="margin-bottom: 18px;">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">+ Cadastrar Comando Personalizado</h2>
+        </div>
+        <form method="post" action="{% url 'knowledge:create_custom_command' %}">
+          {% csrf_token %}
+          {% for field in command_form %}
+            <div class="rv-field">
+              <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="rv-btn">Salvar Comando</button>
+        </form>
+      </div>
+
+      <div class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">+ Cadastrar Tecnica Personalizada</h2>
+        </div>
+        <form method="post" action="{% url 'knowledge:create_custom_technique' %}">
+          {% csrf_token %}
+          {% for field in technique_form %}
+            <div class="rv-field">
+              <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="rv-btn">Salvar Tecnica</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script src="{% static 'js/knowledge.js' %}"></script>
+{% endblock %}

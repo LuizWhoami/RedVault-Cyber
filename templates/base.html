@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title|default:"RedVault" }} — RedVault</title>
+  <link rel="stylesheet" href="{% static 'css/redvault.css' %}">
+</head>
+<body>
+  <div class="rv-app-shell">
+    <aside class="rv-sidebar" aria-label="Navegacao principal">
+      <div>
+        <div class="rv-sidebar-top">
+          <a class="rv-brand" href="{% url 'core:dashboard' %}">
+            <span class="rv-brand-mark" aria-hidden="true"></span>
+            <span class="rv-brand-name">REDVAULT</span>
+            <span class="rv-brand-tag">LAB</span>
+          </a>
+          <button
+            type="button"
+            class="rv-icon-btn rv-sidebar-collapse-btn"
+            data-rv-toggle-collapse
+            title="Recolher ou expandir menu"
+            aria-label="Recolher ou expandir menu"
+          >
+            &lt;/&gt;
+          </button>
+        </div>
+
+        <nav class="rv-nav">
+          <div class="rv-nav-section-title">Operacao</div>
+          <ul class="rv-nav-list">
+            <li>
+              <a
+                class="rv-nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}"
+                href="{% url 'core:dashboard' %}"
+              >
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a
+                class="rv-nav-link {% if active_nav == 'search' %}is-active{% endif %}"
+                href="{% url 'core:global_search' %}"
+              >
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">Busca Global</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="rv-nav-section-title">Modulos de Estudo</div>
+          <ul class="rv-nav-list">
+            <li>
+              <a
+                class="rv-nav-link {% if active_nav == 'knowledge' %}is-active{% endif %}"
+                href="{% url 'knowledge:home' %}"
+              >
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">Knowledge Base</span>
+              </a>
+            </li>
+            <li>
+              <a
+                class="rv-nav-link {% if active_nav == 'ctf' %}is-active{% endif %}"
+                href="{% url 'ctf:home' %}"
+              >
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">CTF Manager</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="rv-nav-section-title">Conta &amp; Sessao</div>
+          <ul class="rv-nav-list">
+            <li>
+              <a class="rv-nav-link" href="{% url 'accounts:sessions' %}">
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">Sessoes Ativas</span>
+              </a>
+            </li>
+            <li>
+              <a class="rv-nav-link" href="{% url 'accounts:password_change' %}">
+                <span class="rv-nav-dot" aria-hidden="true"></span>
+                <span class="rv-nav-label">Alterar Senha</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="rv-sidebar-footer">
+        <div class="rv-mono">ETAPA 7 • EVIDENCIAS</div>
+      </div>
+    </aside>
+
+    <div class="rv-main-col">
+      <header class="rv-topbar">
+        <div class="rv-topbar-left">
+          <button
+            type="button"
+            class="rv-icon-btn rv-mobile-toggle"
+            data-rv-toggle-mobile
+            aria-label="Abrir menu"
+          >
+            =
+          </button>
+
+          <nav class="rv-breadcrumbs" aria-label="Breadcrumb">
+            {% for crumb in breadcrumbs %}
+              {% if not forloop.first %}
+                <span>/</span>
+              {% endif %}
+              {% if crumb.url %}
+                <a href="{{ crumb.url }}">{{ crumb.label }}</a>
+              {% else %}
+                <span class="is-current">{{ crumb.label }}</span>
+              {% endif %}
+            {% empty %}
+              <span class="is-current">{{ page_title|default:"RedVault" }}</span>
+            {% endfor %}
+          </nav>
+        </div>
+
+        <div class="rv-topbar-right">
+          <form class="rv-search-form" method="get" action="{% url 'core:global_search' %}">
+            <input
+              type="search"
+              name="q"
+              value="{{ query|default:'' }}"
+              class="rv-search-input"
+              placeholder="Buscar... (tecla /)"
+              data-rv-global-search
+              aria-label="Busca global"
+            >
+          </form>
+
+          <a class="rv-user-chip" href="{% url 'accounts:sessions' %}" title="Gerenciar sessao">
+            <span class="rv-user-status" aria-hidden="true"></span>
+            <span class="rv-mono">{{ request.user.get_username }}</span>
+          </a>
+
+          <form method="post" action="{% url 'accounts:logout' %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 6px 10px; font-size: 12px;">
+              Sair
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main class="rv-content">
+        {% if messages %}
+          {% for message in messages %}
+            <div class="rv-alert rv-alert-success">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{% static 'js/redvault.js' %}"></script>
+</body>
+</html>

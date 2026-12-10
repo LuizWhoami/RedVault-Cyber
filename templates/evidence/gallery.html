@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/evidence/{{ machine.slug }}</span>$ ls -la --private-vault
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        <strong>{{ machine.name }}</strong> • Screenshots e anexos protegidos fora da webroot publica.
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a class="rv-btn rv-btn-secondary" href="{% url 'workspace:home' machine.slug %}">
+        Pentest Workspace
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'ctf:machine_detail' machine.slug %}">
+        Detalhes da maquina
+      </a>
+    </div>
+  </div>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end;">
+      <div>
+        <label class="rv-label">Categoria</label>
+        <select name="category" class="rv-input">
+          <option value="">Todas</option>
+          {% for code, label in categories %}
+            <option value="{{ code }}" {% if category_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="rv-label">Etapa do Workspace</label>
+        <select name="stage" class="rv-input">
+          <option value="">Todas</option>
+          {% for st in stages %}
+            <option value="{{ st.id }}" {% if stage_filter == st.id|stringformat:"s" %}selected{% endif %}>
+              {{ st.order }}. {{ st.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="rv-btn">Filtrar</button>
+        <a href="{% url 'evidence:gallery' machine.slug %}" class="rv-btn rv-btn-secondary">Limpar</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="rv-grid-2">
+    <div>
+      <div class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Evidencias Registradas ({{ evidences|length }})</h2>
+        </div>
+
+        {% for ev in evidences %}
+          <div style="padding: 14px 0; border-bottom: 1px solid var(--rv-border-subtle);">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <div>
+                <span class="rv-badge rv-badge-active">{{ ev.get_category_display }}</span>
+                {% if ev.stage %}
+                  <span class="rv-badge rv-badge-inactive">{{ ev.stage.order }}. {{ ev.stage.title }}</span>
+                {% endif %}
+                <span class="rv-mono" style="font-size: 11px; color: var(--rv-text-muted); margin-left: 6px;">
+                  {{ ev.captured_at|date:"d/m/Y H:i" }}
+                </span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <a class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;" href="{% url 'evidence:serve_file' ev.id %}?download=1">
+                  Baixar
+                </a>
+                <form method="post" action="{% url 'evidence:delete' ev.id %}" style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="rv-btn rv-btn-danger">Excluir</button>
+                </form>
+              </div>
+            </div>
+
+            {% if ev.finding %}
+              <div style="font-weight: 600; margin-bottom: 4px;">Descoberta: {{ ev.finding }}</div>
+            {% endif %}
+            <p style="margin: 0 0 8px; font-size: 13px; color: var(--rv-text-secondary);">{{ ev.description }}</p>
+
+            {% if ev.is_image %}
+              <div style="margin-bottom: 6px;">
+                <a href="{% url 'evidence:serve_file' ev.id %}" target="_blank" rel="noopener noreferrer">
+                  <img
+                    src="{% url 'evidence:serve_file' ev.id %}"
+                    alt="{{ ev.finding|default:ev.description }}"
+                    style="max-width: 100%; max-height: 280px; border-radius: 6px; border: 1px solid var(--rv-border); display: block;"
+                  >
+                </a>
+              </div>
+            {% endif %}
+
+            <div class="rv-mono" style="font-size: 11px; color: var(--rv-text-muted);">
+              vault_id: {{ ev.storage_filename }} • {{ ev.mime_type }} • {{ ev.file_size }} bytes
+            </div>
+          </div>
+        {% empty %}
+          <p style="margin: 0; color: var(--rv-text-muted);">Nenhuma evidencia cadastrada para esta maquina.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">+ Enviar Nova Evidencia</h2>
+        </div>
+        <p style="margin: 0 0 12px; font-size: 12px; color: var(--rv-text-secondary);">
+          Arquivos sao salvos fora da pasta publica com nome interno seguro (limite: 10 MB).
+        </p>
+        <form method="post" action="{% url 'evidence:upload' machine.slug %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% for field in upload_form %}
+            <div class="rv-field">
+              <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="rv-btn">Registrar Evidencia</button>
+        </form>
+      </div>
+    </div>
+  </section>
+{% endblock %}

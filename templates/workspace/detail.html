@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/workspace/{{ machine.slug }}</span>$ phase --step {{ active_stage.order }}/{{ total_count }}
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        <strong>{{ machine.name }}</strong> • {{ machine.platform.name }} • {{ machine.get_operating_system_display }}
+        {% if machine.target_host %} • <span class="rv-mono">{{ machine.target_host }}</span>{% endif %}
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a
+        class="rv-btn rv-btn-secondary"
+        href="{% url 'workspace:stage_detail' machine.slug active_stage.id %}?methodology=1"
+      >
+        Consultar metodologia
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'evidence:gallery' machine.slug %}">
+        Evidencias
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'ctf:machine_detail' machine.slug %}">
+        Detalhes da maquina
+      </a>
+    </div>
+  </div>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <h2 class="rv-card-title">Progresso Geral da Maquina</h2>
+      <span class="rv-mono rv-badge rv-badge-active">
+        {{ completed_count }}/{{ total_count }} etapas ({{ progress_pct }}%)
+      </span>
+    </div>
+    <div class="rv-progress-track" role="progressbar" aria-valuenow="{{ progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="rv-progress-fill" style="width: {{ progress_pct }}%;"></div>
+    </div>
+  </section>
+
+  {% if show_methodology %}
+    <section class="rv-card" style="margin-bottom: 18px; border-color: var(--rv-accent);">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Metodologia &amp; Comandos — {{ active_stage.title }}</h2>
+        <a href="{% url 'workspace:stage_detail' machine.slug active_stage.id %}" class="rv-mono" style="font-size: 12px;">fechar consulta</a>
+      </div>
+
+      <form method="get" style="display: flex; gap: 8px; margin-bottom: 14px;">
+        <input type="hidden" name="methodology" value="1">
+        <input
+          type="text"
+          name="kb_q"
+          value="{{ kb_query }}"
+          class="rv-input"
+          placeholder="Filtrar ferramentas, tecnicas ou comandos na Knowledge Base..."
+        >
+        <button type="submit" class="rv-btn rv-btn-secondary">Filtrar</button>
+      </form>
+
+      <div class="rv-grid-2" style="margin-bottom: 12px;">
+        <div>
+          <strong style="font-size: 13px;">Tecnicas relacionadas</strong>
+          {% for tech in related_techniques %}
+            <div style="padding: 8px 0; border-bottom: 1px solid var(--rv-border-subtle); font-size: 12px;">
+              <div><strong>{{ tech.title }}</strong> <span class="rv-badge rv-badge-inactive">{{ tech.phase.name }}</span></div>
+              <div style="color: var(--rv-text-secondary);">{{ tech.summary }}</div>
+            </div>
+          {% empty %}
+            <p style="font-size: 12px; color: var(--rv-text-muted);">Nenhuma tecnica filtrada.</p>
+          {% endfor %}
+        </div>
+
+        <div>
+          <strong style="font-size: 13px;">Ferramentas relacionadas</strong>
+          {% for tool in related_tools %}
+            <div style="padding: 8px 0; border-bottom: 1px solid var(--rv-border-subtle); font-size: 12px;">
+              <a href="{% url 'knowledge:tool_detail' tool.slug %}"><strong>{{ tool.name }}</strong></a>
+              <span style="color: var(--rv-text-secondary);">— {{ tool.category_label }}</span>
+            </div>
+          {% empty %}
+            <p style="font-size: 12px; color: var(--rv-text-muted);">Nenhuma ferramenta filtrada.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <strong style="font-size: 13px;">Comandos da Knowledge Base (insercao direta na etapa)</strong>
+        {% for cmd in related_commands %}
+          <div style="padding: 8px 0; border-bottom: 1px solid var(--rv-border-subtle); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-size: 12px;"><strong>{{ cmd.tool.name }}:</strong> {{ cmd.title }}</div>
+              <code class="rv-mono" style="font-size: 12px; color: var(--rv-accent);">{{ cmd.command_template }}</code>
+            </div>
+            <form method="post" action="{% url 'workspace:insert_kb_command' machine.slug active_stage.id cmd.id %}" style="margin: 0;">
+              {% csrf_token %}
+              <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;">
+                Inserir nas anotações
+              </button>
+            </form>
+          </div>
+        {% empty %}
+          <p style="font-size: 12px; color: var(--rv-text-muted);">Nenhum comando encontrado.</p>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="rv-grid-2">
+    <div>
+      <div class="rv-card" style="margin-bottom: 18px;">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Etapas do Pentest</h2>
+        </div>
+
+        <ul class="rv-nav-list" style="gap: 6px;">
+          {% for st in stages %}
+            <li style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border-radius: 7px; background: {% if st.pk == active_stage.pk %}var(--rv-accent-soft){% else %}var(--rv-bg-elevated){% endif %}; border: 1px solid {% if st.pk == active_stage.pk %}var(--rv-accent-border){% else %}var(--rv-border-subtle){% endif %};">
+              <a
+                href="{% url 'workspace:stage_detail' machine.slug st.id %}"
+                style="flex: 1; font-size: 13px; font-weight: {% if st.pk == active_stage.pk %}600{% else %}400{% endif %}; color: {% if st.pk == active_stage.pk %}var(--rv-accent){% else %}var(--rv-text-primary){% endif %};"
+              >
+                <span class="rv-mono">{{ st.order }}.</span> {{ st.title }}
+                {% if st.is_completed %}<span class="rv-badge rv-badge-active" style="margin-left: 4px;">OK</span>{% endif %}
+              </a>
+
+              <div style="display: flex; gap: 4px;">
+                <form method="post" action="{% url 'workspace:move_stage' machine.slug st.id 'up' %}" style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="rv-icon-btn" style="width: 24px; height: 24px; font-size: 11px;" title="Subir etapa">^</button>
+                </form>
+                <form method="post" action="{% url 'workspace:move_stage' machine.slug st.id 'down' %}" style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="rv-icon-btn" style="width: 24px; height: 24px; font-size: 11px;" title="Descer etapa">v</button>
+                </form>
+                {% if stages|length > 1 %}
+                  <form method="post" action="{% url 'workspace:delete_stage' machine.slug st.id %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="rv-icon-btn" style="width: 24px; height: 24px; font-size: 11px; color: var(--rv-danger);" title="Remover etapa">x</button>
+                  </form>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">+ Adicionar Nova Etapa</h2>
+        </div>
+        <form method="post" action="{% url 'workspace:add_stage' machine.slug %}">
+          {% csrf_token %}
+          {% for field in new_stage_form %}
+            <div class="rv-field">
+              <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="rv-btn rv-btn-secondary">Adicionar Etapa</button>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <div class="rv-card" style="margin-bottom: 18px;">
+        <div class="rv-card-header">
+          <div>
+            <h2 class="rv-card-title">{{ active_stage.order }}. {{ active_stage.title }}</h2>
+            <div class="rv-mono" style="font-size: 11px; color: var(--rv-text-muted); margin-top: 2px;">
+              Atualizado em: {{ active_stage.updated_at|date:"d/m/Y H:i" }}
+              {% if active_stage.completed_at %} • Concluida em: {{ active_stage.completed_at|date:"d/m/Y H:i" }}{% endif %}
+            </div>
+          </div>
+
+          <form method="post" action="{% url 'workspace:toggle_stage_completed' machine.slug active_stage.id %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="rv-btn rv-btn-secondary" style="padding: 6px 12px; font-size: 12px;">
+              {% if active_stage.is_completed %}Marcar pendente{% else %}Marcar concluida{% endif %}
+            </button>
+          </form>
+        </div>
+
+        <form method="post" action="{% url 'workspace:save_stage' machine.slug active_stage.id %}">
+          {% csrf_token %}
+          {% for field in stage_form %}
+            <div class="rv-field">
+              <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button type="submit" class="rv-btn">Salvar Etapa</button>
+        </form>
+      </div>
+
+      <div class="rv-card" style="margin-bottom: 18px;">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Checklist da Etapa</h2>
+        </div>
+
+        <ul class="rv-activity-list" style="margin-bottom: 12px;">
+          {% for item in active_stage.checklist_items.all %}
+            <li class="rv-activity-item">
+              <form method="post" action="{% url 'workspace:toggle_checklist_item' machine.slug active_stage.id item.id %}" style="margin: 0; display: flex; align-items: center; gap: 8px; flex: 1;">
+                {% csrf_token %}
+                <input
+                  type="checkbox"
+                  {% if item.is_checked %}checked{% endif %}
+                  onchange="this.form.submit()"
+                  style="accent-color: var(--rv-accent); cursor: pointer;"
+                >
+                <span style="{% if item.is_checked %}text-decoration: line-through; color: var(--rv-text-muted);{% endif %}">
+                  {{ item.label }}
+                </span>
+              </form>
+              <form method="post" action="{% url 'workspace:delete_checklist_item' machine.slug active_stage.id item.id %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="rv-icon-btn" style="width: 24px; height: 24px; font-size: 11px; color: var(--rv-danger);" title="Remover item">x</button>
+              </form>
+            </li>
+          {% empty %}
+            <li style="color: var(--rv-text-muted); font-size: 13px;">Nenhum item no checklist desta etapa.</li>
+          {% endfor %}
+        </ul>
+
+        <form method="post" action="{% url 'workspace:add_checklist_item' machine.slug active_stage.id %}" style="display: flex; gap: 8px;">
+          {% csrf_token %}
+          {{ checklist_form.label }}
+          <button type="submit" class="rv-btn rv-btn-secondary">Adicionar</button>
+        </form>
+      </div>
+
+      <div class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Links e Referencias Registradas</h2>
+        </div>
+        {% if active_stage.link_list %}
+          <ul style="margin: 0; padding-left: 18px; font-size: 13px;">
+            {% for url in active_stage.link_list %}
+              <li class="rv-mono" style="margin-bottom: 4px; word-break: break-all;">{{ url }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="margin: 0; font-size: 13px; color: var(--rv-text-muted);">Nenhum link registrado nesta etapa.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/kb/tools</span>$ man {{ tool.slug }}
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        <strong>{{ tool.name }}</strong> — {{ tool.category_label }}{% if tool.phase %} • {{ tool.phase.name }}{% endif %}
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <form method="post" action="{% url 'knowledge:toggle_favorite_tool' tool.id %}" style="margin: 0;">
+        {% csrf_token %}
+        <button type="submit" class="rv-btn rv-btn-secondary">
+          {% if is_favorite %}Remover dos favoritos{% else %}Favoritar ferramenta{% endif %}
+        </button>
+      </form>
+      {% if tool.is_custom and tool.created_by_id == request.user.id %}
+        <form method="post" action="{% url 'knowledge:delete_custom_tool' tool.id %}" style="margin: 0;" onsubmit="return confirm('Excluir ferramenta {{ tool.name }}?');">
+          {% csrf_token %}
+          <button type="submit" class="rv-btn rv-btn-danger">Excluir ferramenta</button>
+        </form>
+      {% endif %}
+      <a class="rv-btn rv-btn-secondary" href="{% url 'knowledge:home' %}">Voltar a Knowledge Base</a>
+    </div>
+  </div>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <h2 class="rv-card-title" style="margin-bottom: 8px;">Descricao e Finalidade</h2>
+    <p style="margin: 0 0 10px;">{{ tool.description }}</p>
+    <div style="font-size: 13px; color: var(--rv-text-secondary);">
+      <strong>Finalidade:</strong> {{ tool.purpose }}
+    </div>
+    <div style="font-size: 13px; color: var(--rv-text-secondary); margin-top: 6px;">
+      <strong>Quando utilizar:</strong> {{ tool.when_to_use }}
+    </div>
+    {% if tool.basic_syntax %}
+      <div style="margin-top: 12px;">
+        <div class="rv-label">Sintaxe basica</div>
+        <pre class="rv-mono" style="margin: 0; padding: 10px 12px; background: #06090e; border: 1px solid var(--rv-border); border-radius: 6px; color: var(--rv-accent);">{{ tool.basic_syntax }}</pre>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <h2 class="rv-card-title">Variaveis Reutilizaveis</h2>
+      <span class="rv-mono" style="font-size: 11px; color: var(--rv-accent);">LIVE SUBSTITUTION</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+      <div><label class="rv-label rv-mono">{IP}</label><input type="text" class="rv-input rv-mono" data-rv-var="IP" placeholder="10.10.10.10"></div>
+      <div><label class="rv-label rv-mono">{DOMAIN}</label><input type="text" class="rv-input rv-mono" data-rv-var="DOMAIN" placeholder="alvo.htb"></div>
+      <div><label class="rv-label rv-mono">{PORT}</label><input type="text" class="rv-input rv-mono" data-rv-var="PORT" placeholder="80"></div>
+      <div><label class="rv-label rv-mono">{URL}</label><input type="text" class="rv-input rv-mono" data-rv-var="URL" placeholder="http://10.10.10.10"></div>
+      <div><label class="rv-label rv-mono">{WORDLIST}</label><input type="text" class="rv-input rv-mono" data-rv-var="WORDLIST" placeholder="/usr/share/wordlists/dirb/common.txt"></div>
+    </div>
+  </section>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <h2 class="rv-card-title" style="margin-bottom: 10px;">Comandos Basicos e Avancados</h2>
+    {% for cmd in tool.commands.all %}
+      <div style="padding: 10px 0; border-bottom: 1px solid var(--rv-border-subtle);">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+          <div>
+            <strong>{{ cmd.title }}</strong>
+            <span class="rv-badge rv-badge-inactive">{{ cmd.get_level_display }}</span>
+          </div>
+          <button type="button" class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;" data-rv-copy-cmd="#detail-cmd-{{ cmd.id }}">
+            Copiar
+          </button>
+        </div>
+        <pre id="detail-cmd-{{ cmd.id }}" data-rv-cmd-text style="margin: 0 0 6px; padding: 10px 12px; background: #06090e; border: 1px solid var(--rv-border); border-radius: 6px; color: var(--rv-accent);">{{ cmd.command_template }}</pre>
+        {% if cmd.explanation %}
+          <div style="font-size: 12px; color: var(--rv-text-secondary);">{{ cmd.explanation }}</div>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p style="margin: 0; color: var(--rv-text-muted);">Nenhum comando cadastrado para esta ferramenta.</p>
+    {% endfor %}
+  </section>
+
+  <section class="rv-card">
+    <h2 class="rv-card-title" style="margin-bottom: 8px;">Parametros, Exemplos, Observacoes e Referencias</h2>
+    {% if tool.parameters_notes %}<p style="font-size: 13px;"><strong>Parametros:</strong> {{ tool.parameters_notes }}</p>{% endif %}
+    {% if tool.usage_examples %}<p style="font-size: 13px;"><strong>Exemplos de utilizacao:</strong> {{ tool.usage_examples }}</p>{% endif %}
+    {% if tool.notes %}<p style="font-size: 13px;"><strong>Observacoes:</strong> {{ tool.notes }}</p>{% endif %}
+    {% if tool.official_references %}<p style="font-size: 13px;"><strong>Referencias oficiais:</strong> <span class="rv-mono">{{ tool.official_references }}</span></p>{% endif %}
+    {% if tool.tag_list %}
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+        {% for tag in tool.tag_list %}
+          <span class="rv-badge rv-badge-active">{{ tag }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <script src="{% static 'js/knowledge.js' %}"></script>
+{% endblock %}

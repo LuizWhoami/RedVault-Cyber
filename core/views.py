@@ -1,37 +1,54 @@
 """Views principais do RedVault: dashboard, busca global e healthcheck."""
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from ctf.models import Machine
+from knowledge.models import CommandSnippet, Technique, Tool
 
 
 def healthcheck(request: HttpRequest) -> HttpResponse:
     """Endpoint simples para verificar que o servico Django esta respondendo."""
-    return JsonResponse({"status": "ok", "service": "redvault", "stage": 3})
+    return JsonResponse({"status": "ok", "service": "redvault", "stage": 7})
 
 
 @login_required
 def dashboard_view(request: HttpRequest) -> HttpResponse:
     """Exibe o dashboard principal focado em produtividade de estudos de pentest."""
-    # Contadores iniciais (0 ate os modulos knowledge/ctf/workspace serem populados nas Etapas 4-6)
-    metrics = {
-        "total_ctfs": 0,
-        "in_progress_machines": 0,
-        "completed_machines": 0,
-        "tools_count": 0,
-        "techniques_count": 0,
-        "study_progress_pct": 0,
-    }
+    user_machines = Machine.objects.filter(owner=request.user).select_related("platform")
+    total_ctfs = user_machines.count()
+    in_progress_machines = user_machines.filter(status="in_progress").count()
+    completed_machines = user_machines.filter(status="completed").count()
 
-    recent_machines = []
+    tools_count = Tool.objects.count()
+    studied_count = request.user.studied_techniques.count()
+    total_techniques = Technique.objects.count()
+    progress_pct = int((studied_count / total_techniques) * 100) if total_techniques else 0
+
+    recent_machines = list(user_machines[:5])
+    active_target = (
+        user_machines.filter(status="in_progress").first()
+        or (recent_machines[0] if recent_machines else None)
+    )
+
     recent_activities = [
         {
-            "timestamp": timezone.localtime(timezone.now()),
-            "label": "Sessao autenticada iniciada no RedVault",
-            "module": "AUTH",
+            "timestamp": timezone.localtime(m.last_accessed_at),
+            "label": f"target={m.name} host={m.target_host or 'n/a'} status={m.status}",
+            "module": m.platform.name.upper()[:6],
         }
+        for m in recent_machines
     ]
+    if not recent_activities:
+        recent_activities = [
+            {
+                "timestamp": timezone.localtime(timezone.now()),
+                "label": f"kb_tools={tools_count} studied_techniques={studied_count}",
+                "module": "SYS",
+            }
+        ]
 
     context = {
         "page_title": "Dashboard",
@@ -39,7 +56,15 @@ def dashboard_view(request: HttpRequest) -> HttpResponse:
             {"label": "RedVault", "url": "/"},
             {"label": "Dashboard", "url": None},
         ],
-        "metrics": metrics,
+        "metrics": {
+            "total_ctfs": total_ctfs,
+            "in_progress_machines": in_progress_machines,
+            "completed_machines": completed_machines,
+            "tools_count": tools_count,
+            "techniques_count": studied_count,
+            "study_progress_pct": progress_pct,
+        },
+        "active_target": active_target,
         "recent_machines": recent_machines,
         "recent_activities": recent_activities,
         "active_nav": "dashboard",
@@ -49,47 +74,82 @@ def dashboard_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def global_search_view(request: HttpRequest) -> HttpResponse:
-    """Busca global inicial por modulos, atalhos e termos."""
+    """Busca global por maquinas, ferramentas, tecnicas e comandos."""
     query = request.GET.get("q", "").strip()
 
-    shortcuts = [
-        {
-            "title": "Dashboard Operacional",
-            "category": "Core",
-            "description": "Visao geral de CTFs, maquinas em andamento e atividades recentes.",
-            "url": "/",
-        },
-        {
-            "title": "Sessoes Ativas e Seguranca",
-            "category": "Accounts",
-            "description": "Gerencie sessoes abertas, revogue acessos e altere sua senha.",
-            "url": "/accounts/sessions/",
-        },
-        {
-            "title": "Knowledge Base (Etapa 4)",
-            "category": "Metodologias & Comandos",
-            "description": "Fases de pentest, ferramentas, comandos com variaveis e favoritos.",
-            "url": "/#modulo-knowledge",
-        },
-        {
-            "title": "CTF Manager & Workspace (Etapas 5-6)",
-            "category": "Laboratorios & Notas",
-            "description": "Gerencie plataformas, maquinas, etapas do pentest e checklists.",
-            "url": "/#modulo-ctf",
-        },
-    ]
-
+    results = []
     if query:
-        q_lower = query.lower()
-        results = [
-            item
-            for item in shortcuts
-            if q_lower in item["title"].lower()
-            or q_lower in item["category"].lower()
-            or q_lower in item["description"].lower()
-        ]
+        for machine in Machine.objects.filter(owner=request.user).select_related("platform").filter(
+            Q(name__icontains=query)
+            | Q(target_host__icontains=query)
+            | Q(description__icontains=query)
+            | Q(tags__icontains=query)
+        )[:15]:
+            results.append(
+                {
+                    "title": machine.name,
+                    "category": f"CTF • {machine.platform.name}",
+                    "description": f"{machine.target_host or 'Sem host'} — {machine.get_status_display()}",
+                    "url": f"/ctf/machines/{machine.slug}/",
+                }
+            )
+
+        for tool in Tool.objects.filter(
+            Q(name__icontains=query) | Q(description__icontains=query) | Q(tags__icontains=query)
+        )[:15]:
+            results.append(
+                {
+                    "title": tool.name,
+                    "category": f"Ferramenta • {tool.category_label}",
+                    "description": tool.purpose,
+                    "url": f"/knowledge/tools/{tool.slug}/",
+                }
+            )
+
+        for tech in Technique.objects.select_related("phase").filter(
+            Q(title__icontains=query) | Q(summary__icontains=query) | Q(tags__icontains=query)
+        )[:15]:
+            results.append(
+                {
+                    "title": tech.title,
+                    "category": f"Tecnica • {tech.phase.name}",
+                    "description": tech.summary,
+                    "url": f"/knowledge/?phase={tech.phase.slug}&q={query}",
+                }
+            )
+
+        for cmd in CommandSnippet.objects.select_related("tool").filter(
+            Q(title__icontains=query) | Q(command_template__icontains=query) | Q(tags__icontains=query)
+        )[:15]:
+            results.append(
+                {
+                    "title": f"{cmd.tool.name}: {cmd.title}",
+                    "category": "Comando",
+                    "description": cmd.command_template,
+                    "url": f"/knowledge/tools/{cmd.tool.slug}/",
+                }
+            )
     else:
-        results = shortcuts
+        results = [
+            {
+                "title": "CTF Manager",
+                "category": "Plataformas & Maquinas",
+                "description": "Organize TryHackMe, Hack The Box, CTFs privados e laboratorios proprios.",
+                "url": "/ctf/",
+            },
+            {
+                "title": "Knowledge Base",
+                "category": "Metodologias & Comandos",
+                "description": "Fases de pentest, ferramentas, comandos com variaveis e favoritos.",
+                "url": "/knowledge/",
+            },
+            {
+                "title": "Sessoes Ativas e Seguranca",
+                "category": "Accounts",
+                "description": "Gerencie sessoes abertas, revogue acessos e altere sua senha.",
+                "url": "/accounts/sessions/",
+            },
+        ]
 
     context = {
         "page_title": "Busca Global",

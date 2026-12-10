@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/ctf/{{ machine.slug }}</span>$ inspect --target {{ machine.target_host|default:"unassigned" }}
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        <strong>{{ machine.name }}</strong> • {{ machine.platform.name }} • {{ machine.get_operating_system_display }} • {{ machine.get_difficulty_display }}
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a class="rv-btn" style="width: auto;" href="{% url 'workspace:home' machine.slug %}">
+        Abrir Pentest Workspace
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'evidence:gallery' machine.slug %}">
+        Evidencias
+      </a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'ctf:home' %}">
+        Voltar ao CTF Manager
+      </a>
+      <form method="post" action="{% url 'ctf:delete_machine' machine.slug %}" style="margin: 0;" onsubmit="return confirm('Excluir a maquina {{ machine.name }}?');">
+        {% csrf_token %}
+        <button type="submit" class="rv-btn rv-btn-danger">Excluir Maquina</button>
+      </form>
+    </div>
+  </div>
+
+  <section class="rv-card" style="margin-bottom: 18px;">
+    <div class="rv-card-header">
+      <h2 class="rv-card-title">Resumo Operacional</h2>
+      <span class="rv-badge rv-badge-active">{{ machine.get_status_display }}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 13px;">
+      <div>
+        <span style="color: var(--rv-text-muted);">Host / IP:</span>
+        <div class="rv-mono">{{ machine.target_host|default:"Nao definido" }}</div>
+      </div>
+      <div>
+        <span style="color: var(--rv-text-muted);">Inicio:</span>
+        <div class="rv-mono">{{ machine.started_at|date:"d/m/Y"|default:"-" }}</div>
+      </div>
+      <div>
+        <span style="color: var(--rv-text-muted);">Conclusao:</span>
+        <div class="rv-mono">{{ machine.completed_at|date:"d/m/Y"|default:"-" }}</div>
+      </div>
+      <div>
+        <span style="color: var(--rv-text-muted);">Modulos da maquina:</span>
+        <div>
+          <a href="{% url 'workspace:home' machine.slug %}">Workspace</a> •
+          <a href="{% url 'evidence:gallery' machine.slug %}">Galeria de evidencias</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rv-card">
+    <div class="rv-card-header">
+      <h2 class="rv-card-title">Editar Informacoes da Maquina</h2>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="rv-field">
+          <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="rv-btn" style="max-width: 240px;">Salvar Alteracoes</button>
+    </form>
+  </section>
+{% endblock %}

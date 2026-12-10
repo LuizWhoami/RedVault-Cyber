@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/ctf</span>$ targets --list --count {{ machines|length }}
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        Siga o fluxo vertical: selecione a plataforma, filtre os alvos, acompanhe as maquinas e cadastre novos laboratorios.
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <a class="rv-btn rv-btn-secondary" href="{% url 'core:dashboard' %}">Voltar ao Dashboard</a>
+      <span class="rv-mono" style="font-size: 12px; color: var(--rv-accent);">TARGETS: {{ machines|length }}</span>
+    </div>
+  </div>
+
+  <!-- 1. Plataformas e Categorias -->
+  <section class="rv-card" style="margin-bottom: 22px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-active rv-mono">PASSO 01</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Plataformas e Categorias</h2>
+      </div>
+      {% if selected_platform %}
+        <a href="{% url 'ctf:home' %}" class="rv-mono" style="font-size: 12px;">mostrar todas</a>
+      {% endif %}
+    </div>
+    <p style="margin: 0 0 12px; font-size: 13px; color: var(--rv-text-secondary);">
+      Selecione uma plataforma para filtrar seus laboratorios ou crie uma nova categoria abaixo.
+    </p>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
+      {% for plat in platforms %}
+        <div style="display: inline-flex; align-items: center; gap: 4px;">
+          <a
+            class="rv-btn rv-btn-secondary"
+            style="{% if selected_platform and selected_platform.id == plat.id %}border-color: var(--rv-accent); color: var(--rv-accent); background-color: var(--rv-accent-soft);{% endif %}"
+            href="{% url 'ctf:home' %}?platform={{ plat.slug }}"
+          >
+            {{ plat.name }} <span class="rv-mono" style="opacity: 0.85;">({{ plat.machine_count }})</span>
+          </a>
+          {% if not plat.is_default and plat.machine_count == 0 %}
+            <form method="post" action="{% url 'ctf:delete_platform' plat.id %}" style="margin: 0;" onsubmit="return confirm('Excluir plataforma {{ plat.name }}?');">
+              {% csrf_token %}
+              <button type="submit" class="rv-icon-btn" style="width: 28px; height: 28px; color: var(--rv-danger);" title="Excluir plataforma">x</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <details style="border-top: 1px solid var(--rv-border-subtle); padding-top: 14px;">
+      <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--rv-accent);">
+        + Criar nova plataforma ou categoria
+      </summary>
+      <form method="post" action="{% url 'ctf:create_platform' %}" style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end;">
+        {% csrf_token %}
+        {% for field in platform_form %}
+          <div class="rv-field" style="margin-bottom: 0;">
+            <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <div>
+          <button type="submit" class="rv-btn rv-btn-secondary">Criar Plataforma</button>
+        </div>
+      </form>
+    </details>
+  </section>
+
+  <!-- 2. Filtro -->
+  <section class="rv-card" style="margin-bottom: 22px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-inactive rv-mono">PASSO 02</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Filtro de Maquinas</h2>
+      </div>
+    </div>
+    <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end;">
+      {% if selected_platform %}
+        <input type="hidden" name="platform" value="{{ selected_platform.slug }}">
+      {% endif %}
+      <div>
+        <label class="rv-label">Buscar por nome, IP ou tag</label>
+        <input type="text" name="q" value="{{ query }}" class="rv-input" placeholder="Ex: Agent-T, 10.10.11.42, smb...">
+      </div>
+      <div>
+        <label class="rv-label">Status</label>
+        <select name="status" class="rv-input">
+          <option value="">Todos os status</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="rv-label">Dificuldade</label>
+        <select name="difficulty" class="rv-input">
+          <option value="">Todas as dificuldades</option>
+          {% for code, label in difficulty_choices %}
+            <option value="{{ code }}" {% if difficulty_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="rv-btn">Aplicar filtro</button>
+        <a href="{% url 'ctf:home' %}" class="rv-btn rv-btn-secondary">Limpar</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. Maquinas e Laboratorios -->
+  <section class="rv-card" style="margin-bottom: 22px;">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-inactive rv-mono">PASSO 03</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Maquinas e Laboratorios</h2>
+      </div>
+    </div>
+    <p style="margin: 0 0 14px; font-size: 13px; color: var(--rv-text-secondary);">
+      Altere o status diretamente na lista, abra o Pentest Workspace, veja detalhes ou exclua a maquina.
+    </p>
+    <table class="rv-table">
+      <thead>
+        <tr>
+          <th>Maquina</th>
+          <th>Plataforma</th>
+          <th>Host / IP</th>
+          <th>SO</th>
+          <th>Dificuldade</th>
+          <th>Status</th>
+          <th>Acoes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for machine in machines %}
+          <tr>
+            <td>
+              <a href="{% url 'ctf:machine_detail' machine.slug %}"><strong>{{ machine.name }}</strong></a>
+              {% if machine.tag_list %}
+                <div style="margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap;">
+                  {% for tag in machine.tag_list %}
+                    <span class="rv-badge rv-badge-inactive">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td>{{ machine.platform.name }}</td>
+            <td class="rv-mono">{{ machine.target_host|default:"-" }}</td>
+            <td>{{ machine.get_operating_system_display }}</td>
+            <td><span class="rv-badge rv-badge-inactive">{{ machine.get_difficulty_display }}</span></td>
+            <td>
+              <form method="post" action="{% url 'ctf:quick_status' machine.slug %}" style="margin: 0;">
+                {% csrf_token %}
+                <select name="status" class="rv-input" style="padding: 4px 8px; font-size: 12px;" onchange="this.form.submit()">
+                  {% for code, label in status_choices %}
+                    <option value="{{ code }}" {% if machine.status == code %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+            <td style="white-space: nowrap;">
+              <div style="display: inline-flex; gap: 6px; align-items: center;">
+                <a class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;" href="{% url 'workspace:home' machine.slug %}">
+                  Workspace
+                </a>
+                <a class="rv-btn rv-btn-secondary" style="padding: 4px 10px; font-size: 12px;" href="{% url 'ctf:machine_detail' machine.slug %}">
+                  Detalhes
+                </a>
+                <form method="post" action="{% url 'ctf:delete_machine' machine.slug %}" style="margin: 0;" onsubmit="return confirm('Excluir a maquina {{ machine.name }} e suas etapas/evidencias?');">
+                  {% csrf_token %}
+                  <button type="submit" class="rv-btn rv-btn-danger">Excluir</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" style="color: var(--rv-text-muted);">
+              Nenhuma maquina encontrada com os filtros atuais. Role para baixo para cadastrar uma nova maquina.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 4. Cadastrar Nova Maquina -->
+  <section class="rv-card">
+    <div class="rv-card-header">
+      <div>
+        <span class="rv-badge rv-badge-inactive rv-mono">PASSO 04</span>
+        <h2 class="rv-card-title" style="display: inline; margin-left: 8px;">Cadastrar Nova Maquina</h2>
+      </div>
+    </div>
+    <p style="margin: 0 0 14px; font-size: 13px; color: var(--rv-text-secondary);">
+      Adicione um novo alvo para iniciar seu Pentest Workspace e registrar evidencias.
+    </p>
+    <form method="post" action="{% url 'ctf:create_machine' %}">
+      {% csrf_token %}
+      {% for field in machine_form %}
+        <div class="rv-field">
+          <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="rv-btn" style="max-width: 240px;">Cadastrar Maquina</button>
+    </form>
+  </section>
+{% endblock %}

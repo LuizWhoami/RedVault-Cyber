@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/ops</span>$ session --status active
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        Central de operacoes para laboratorios, metodologias, evidencias e retomada rapida de alvos.
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      {% if active_target %}
+        <a class="rv-btn" style="width: auto;" href="{% url 'workspace:home' active_target.slug %}">
+          Retomar {{ active_target.name }}
+        </a>
+      {% endif %}
+      <a class="rv-btn rv-btn-secondary" href="{% url 'ctf:home' %}">CTF Manager</a>
+      <a class="rv-btn rv-btn-secondary" href="{% url 'knowledge:home' %}">Knowledge Base</a>
+    </div>
+  </div>
+
+  <section class="rv-kpis" aria-label="Indicadores operacionais">
+    <div class="rv-kpi">
+      <div class="rv-kpi-label">Total de CTFs</div>
+      <div class="rv-kpi-value">{{ metrics.total_ctfs }}</div>
+    </div>
+    <div class="rv-kpi">
+      <div class="rv-kpi-label">Em Andamento</div>
+      <div class="rv-kpi-value is-accent">{{ metrics.in_progress_machines }}</div>
+    </div>
+    <div class="rv-kpi">
+      <div class="rv-kpi-label">Concluidas</div>
+      <div class="rv-kpi-value">{{ metrics.completed_machines }}</div>
+    </div>
+    <div class="rv-kpi">
+      <div class="rv-kpi-label">Ferramentas</div>
+      <div class="rv-kpi-value">{{ metrics.tools_count }}</div>
+    </div>
+    <div class="rv-kpi">
+      <div class="rv-kpi-label">Tecnicas Estudadas</div>
+      <div class="rv-kpi-value">{{ metrics.techniques_count }}</div>
+    </div>
+  </section>
+
+  <section class="rv-grid-2">
+    <div class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Ultimos Alvos Acessados</h2>
+        <a href="{% url 'ctf:home' %}" class="rv-mono" style="font-size: 12px;">ver todos</a>
+      </div>
+      {% if recent_machines %}
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Alvo</th>
+              <th>Host / IP</th>
+              <th>Status</th>
+              <th>Workspace</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for machine in recent_machines %}
+              <tr>
+                <td>
+                  <a href="{% url 'ctf:machine_detail' machine.slug %}"><strong>{{ machine.name }}</strong></a>
+                </td>
+                <td class="rv-mono">{{ machine.target_host|default:"-" }}</td>
+                <td><span class="rv-badge rv-badge-active">{{ machine.get_status_display }}</span></td>
+                <td>
+                  <a href="{% url 'workspace:home' machine.slug %}" class="rv-mono" style="font-size: 12px;">abrir</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="margin: 0; color: var(--rv-text-secondary); font-size: 13px;">
+          Nenhum alvo registrado ainda. Acesse o <a href="{% url 'ctf:home' %}">CTF Manager</a> para cadastrar sua primeira maquina.
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Progresso de Metodologia</h2>
+        <span class="rv-mono rv-badge rv-badge-active">{{ metrics.study_progress_pct }}%</span>
+      </div>
+      <p style="margin: 0 0 12px; color: var(--rv-text-secondary); font-size: 13px;">
+        Tecnicas marcadas como estudadas na Knowledge Base.
+      </p>
+      <div class="rv-progress-track" role="progressbar" aria-valuenow="{{ metrics.study_progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="rv-progress-fill" style="width: {{ metrics.study_progress_pct }}%;"></div>
+      </div>
+      <div class="rv-mono" style="margin-top: 14px; font-size: 11px; color: var(--rv-text-muted);">
+        ATALHO: pressione <span style="color: var(--rv-accent);">/</span> para busca global rapida
+      </div>
+    </div>
+  </section>
+
+  <section class="rv-card">
+    <div class="rv-card-header">
+      <h2 class="rv-card-title">Log Operacional Recente</h2>
+      <span class="rv-mono" style="font-size: 11px; color: var(--rv-accent);">LIVE</span>
+    </div>
+    <div class="rv-terminal-log">
+      {% for item in recent_activities %}
+        <div class="rv-log-row">
+          <div>
+            <span class="rv-log-prefix">[{{ item.module }}]</span>
+            <span>{{ item.label }}</span>
+          </div>
+          <span style="color: var(--rv-text-muted); white-space: nowrap;">
+            {{ item.timestamp|date:"d/m H:i" }}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

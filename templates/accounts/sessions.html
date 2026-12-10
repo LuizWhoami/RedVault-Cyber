@@ -14,7 +14,8 @@
         <h1 class="rv-title">Sessoes Ativas e Conta</h1>
         <div class="rv-mono" style="color: var(--rv-text-secondary); font-size: 12px;">Usuario: {{ request.user.get_username }}</div>
       </div>
-      <div style="display: flex; gap: 10px; align-items: center;">
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <a class="rv-btn rv-btn-secondary" href="{% url 'core:dashboard' %}">Voltar para a home</a>
         <a class="rv-btn rv-btn-secondary" href="{% url 'accounts:password_change' %}">Alterar senha</a>
         <form method="post" action="{% url 'accounts:logout' %}" style="margin: 0;">
           {% csrf_token %}

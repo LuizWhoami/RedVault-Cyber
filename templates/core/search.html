@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="rv-console-banner">
+    <div>
+      <div class="rv-prompt-line">
+        <span class="rv-prompt-user">{{ request.user.get_username }}@redvault</span>:<span class="rv-prompt-path">~/search</span>$ grep -ri "{{ query|default:'*' }}" .
+      </div>
+      <p class="rv-page-sub" style="margin-top: 4px;">
+        {% if query %}
+          Resultados encontrados para <span class="rv-mono">"{{ query }}"</span>
+        {% else %}
+          Indice rapido de alvos, ferramentas, tecnicas e comandos do RedVault.
+        {% endif %}
+      </p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a class="rv-btn rv-btn-secondary" href="{% url 'core:dashboard' %}">Voltar ao Dashboard</a>
+    </div>
+  </div>
+
+  <div class="rv-card">
+    <table class="rv-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Categoria</th>
+          <th>Descricao</th>
+          <th>Acao</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in results %}
+          <tr>
+            <td><strong>{{ item.title }}</strong></td>
+            <td><span class="rv-badge rv-badge-active">{{ item.category }}</span></td>
+            <td style="color: var(--rv-text-secondary);">{{ item.description }}</td>
+            <td><a href="{{ item.url }}" class="rv-mono" style="font-size: 12px;">abrir</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" style="color: var(--rv-text-muted);">Nenhum resultado encontrado para "{{ query }}".</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
