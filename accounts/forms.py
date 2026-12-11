@@ -123,3 +123,69 @@ class RedVaultPasswordChangeForm(PasswordChangeForm):
             }
         ),
     )
+
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+
+UserModel = get_user_model()
+
+
+class RedVaultRegisterForm(UserCreationForm):
+    """Formulario de cadastro de novo usuario no RedVault."""
+
+    username = forms.CharField(
+        label="Usuario",
+        max_length=150,
+        widget=forms.TextInput(
+            attrs={
+                "autofocus": True,
+                "autocomplete": "username",
+                "placeholder": "Escolha um nome de usuario",
+                "class": "rv-input",
+            }
+        ),
+    )
+    email = forms.EmailField(
+        label="E-mail",
+        required=True,
+        widget=forms.EmailInput(
+            attrs={
+                "autocomplete": "email",
+                "placeholder": "seu@email.com",
+                "class": "rv-input",
+            }
+        ),
+    )
+    password1 = forms.CharField(
+        label="Senha",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "placeholder": "Crie uma senha forte",
+                "class": "rv-input",
+            }
+        ),
+    )
+    password2 = forms.CharField(
+        label="Confirmar senha",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "placeholder": "Repita a senha",
+                "class": "rv-input",
+            }
+        ),
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = UserModel
+        fields = ("username", "email")
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if email and UserModel.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Ja existe uma conta cadastrada com este e-mail.")
+        return email

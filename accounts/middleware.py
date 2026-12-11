@@ -9,6 +9,7 @@ from .models import UserSessionRecord
 PUBLIC_PATHS = {
     "/health/",
     "/accounts/login/",
+    "/accounts/register/",
     "/accounts/password-reset/",
     "/accounts/password-reset/done/",
     "/accounts/password-reset/complete/",

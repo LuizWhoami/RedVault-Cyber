@@ -7,6 +7,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("login/", views.RedVaultLoginView.as_view(), name="login"),
+    path("register/", views.register_view, name="register"),
     path("logout/", views.logout_view, name="logout"),
     path("sessions/", views.sessions_view, name="sessions"),
     path("sessions/<int:session_id>/revoke/", views.revoke_session_view, name="revoke_session"),

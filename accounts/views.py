@@ -1,3 +1,4 @@
+from django.conf import settings
 """Views de autenticacao, sessoes e recuperacao de senha."""
 
 from django.contrib import messages
@@ -154,3 +155,25 @@ class RedVaultPasswordResetConfirmView(PasswordResetConfirmView):
 
 class RedVaultPasswordResetCompleteView(PasswordResetCompleteView):
     template_name = "accounts/password_reset_complete.html"
+
+
+from django.contrib.auth import login as auth_login
+from django.shortcuts import render
+from .forms import RedVaultRegisterForm
+
+
+def register_view(request):
+    """Cria uma nova conta de usuario e autentica no workspace."""
+    if request.user.is_authenticated:
+        return redirect(settings.LOGIN_REDIRECT_URL)
+
+    if request.method == "POST":
+        form = RedVaultRegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            auth_login(request, user)
+            return redirect(settings.LOGIN_REDIRECT_URL)
+    else:
+        form = RedVaultRegisterForm()
+
+    return render(request, "accounts/register.html", {"form": form})
