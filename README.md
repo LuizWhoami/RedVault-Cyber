@@ -6,7 +6,7 @@ Plataforma web desenvolvida em Django para organizar referências técnicas, fer
 
 ---
 
-## Principais Recursos
+## Principais Recursos 
 
 * **Knowledge Base Estruturada por Fases:** Organização de ferramentas, *command snippets* e metodologias cobrindo:
   * Pós-Exploração (`seed_post_exploitation_tools`)
