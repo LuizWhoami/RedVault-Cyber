@@ -5,7 +5,7 @@ Plataforma web desenvolvida em Django para organizar referências técnicas, fer
 > **Aviso de Uso Responsável:** Todo o conteúdo, ferramentas e comandos catalogados neste projeto destinam-se exclusivamente a fins educacionais, pesquisa de segurança, treinamentos e testes em ambientes ou alvos explicitamente autorizados.
 
 ---
-
+  
 ## Principais Recursos 
 
 * **Knowledge Base Estruturada por Fases:** Organização de ferramentas, *command snippets* e metodologias cobrindo:
