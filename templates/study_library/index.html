@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Biblioteca de Estudos — REDVAULT{% endblock %}
+{% block module_label %}study-library{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/study_library.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="rv-page-header">
+    <div>
+      <p class="rv-page-subtitle rv-mono">$ notes --library --markdown</p>
+      <h1 class="rv-page-title">Biblioteca de Estudos</h1>
+    </div>
+    <div class="rv-study-actions">
+      <a href="{% url 'study_library:note_create' %}{% if selected_folder %}?folder={{ selected_folder.pk }}{% endif %}" class="rv-btn rv-btn-sm">+ Nova Nota</a>
+    </div>
+  </div>
+
+  <div class="rv-study-layout">
+    <aside class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Pastas</h2>
+        <span class="rv-badge">{{ folders|length }}</span>
+      </div>
+
+      <ul class="rv-nav-list rv-field">
+        <li class="rv-study-folder-item {% if not selected_folder %}is-active{% endif %}">
+          <a href="{% url 'study_library:home' %}" class="rv-nav-link">Todas as notas</a>
+        </li>
+        {% for folder in folders %}
+          <li class="rv-study-folder-item {% if selected_folder and selected_folder.pk == folder.pk %}is-active{% endif %}">
+            <a href="{% url 'study_library:home' %}?folder={{ folder.pk }}" class="rv-nav-link">
+              <span>{{ folder.name }}</span>
+              <span class="rv-badge">{{ folder.note_count }}</span>
+            </a>
+            <form method="post" action="{% url 'study_library:delete_folder' folder.pk %}" class="rv-inline-form" onsubmit="return confirm('Excluir pasta {{ folder.name }}?');">
+              {% csrf_token %}
+              <button type="submit" class="rv-btn rv-btn-danger rv-btn-sm" title="Excluir pasta">x</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <form method="post" action="{% url 'study_library:create_folder' %}">
+        {% csrf_token %}
+        {% for field in folder_form %}
+          <div class="rv-field">
+            <label class="rv-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="rv-btn rv-btn-secondary rv-btn-sm">Criar Pasta</button>
+      </form>
+    </aside>
+
+    <section class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">
+          {% if selected_folder %}{{ selected_folder.name }}{% else %}Notas Markdown{% endif %}
+        </h2>
+        <form method="get" class="rv-study-actions">
+          {% if selected_folder %}
+            <input type="hidden" name="folder" value="{{ selected_folder.pk }}">
+          {% endif %}
+          <input type="search" name="q" value="{{ query }}" placeholder="Filtrar notas ou tags..." class="rv-input rv-btn-sm">
+          <button type="submit" class="rv-btn rv-btn-secondary rv-btn-sm">Filtrar</button>
+        </form>
+      </div>
+
+      {% if notes %}
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th>Titulo</th>
+                <th>Pasta</th>
+                <th>Tags</th>
+                <th>Atualizada</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for note in notes %}
+                <tr>
+                  <td><a href="{% url 'study_library:note_detail' note.pk %}"><strong>{{ note.title }}</strong></a></td>
+                  <td>{% if note.folder %}<span class="rv-badge">{{ note.folder.name }}</span>{% else %}<span class="rv-mono">-</span>{% endif %}</td>
+                  <td class="rv-mono">{{ note.tags|default:"-" }}</td>
+                  <td class="rv-mono">{{ note.updated_at|date:"d/m/Y H:i" }}</td>
+                  <td>
+                    <div class="rv-study-actions">
+                      <a href="{% url 'study_library:note_edit' note.pk %}" class="rv-btn rv-btn-secondary rv-btn-sm">Editar</a>
+                      <form method="post" action="{% url 'study_library:note_delete' note.pk %}" class="rv-inline-form" onsubmit="return confirm('Excluir nota {{ note.title }}?');">
+                        {% csrf_token %}
+                        <button type="submit" class="rv-btn rv-btn-danger rv-btn-sm">Excluir</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="rv-empty">// nenhuma nota encontrada nesta biblioteca</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

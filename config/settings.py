@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "workspace.apps.WorkspaceConfig",
     "evidence.apps.EvidenceConfig",
     "reports.apps.ReportsConfig",
+    "study_library.apps.StudyLibraryConfig",
 ]
 
 MIDDLEWARE = [

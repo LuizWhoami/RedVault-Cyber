@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ note.title }} — REDVAULT{% endblock %}
+{% block module_label %}study-library/view{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/study_library.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="rv-page-header">
+    <div>
+      <p class="rv-page-subtitle rv-mono">$ cat note_{{ note.pk }}.md</p>
+      <h1 class="rv-page-title">{{ note.title }}</h1>
+      <p class="rv-page-subtitle rv-mono">
+        {% if note.folder %}pasta: {{ note.folder.name }} • {% endif %}atualizado: {{ note.updated_at|date:"d/m/Y H:i" }}
+      </p>
+    </div>
+    <div class="rv-study-actions">
+      <a href="{% url 'study_library:note_edit' note.pk %}" class="rv-btn rv-btn-sm">Editar</a>
+      <form method="post" action="{% url 'study_library:note_delete' note.pk %}" class="rv-inline-form" onsubmit="return confirm('Excluir nota {{ note.title }}?');">
+        {% csrf_token %}
+        <button type="submit" class="rv-btn rv-btn-danger rv-btn-sm">Excluir</button>
+      </form>
+      <a href="{% url 'study_library:home' %}" class="rv-btn rv-btn-secondary rv-btn-sm">Biblioteca</a>
+    </div>
+  </div>
+
+  <div class="rv-card">
+    <div class="rv-study-markdown">{{ note.markdown_content }}</div>
+  </div>
+{% endblock %}

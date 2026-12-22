@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Editar Nota{% else %}Nova Nota{% endif %} — REDVAULT{% endblock %}
+{% block module_label %}study-library/editor{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/study_library.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="rv-page-header">
+    <div>
+      <p class="rv-page-subtitle rv-mono">{% if is_edit %}$ edit --note {{ note.pk }}{% else %}$ new --note --markdown{% endif %}</p>
+      <h1 class="rv-page-title">{% if is_edit %}Editar: {{ note.title }}{% else %}Nova Nota Markdown{% endif %}</h1>
+    </div>
+    <div class="rv-study-actions">
+      <a href="{% url 'study_library:home' %}" class="rv-btn rv-btn-secondary rv-btn-sm">Voltar</a>
+    </div>
+  </div>
+
+  <div class="rv-card">
+    <form method="post" id="rvStudyNoteForm">
+      {% csrf_token %}
+      <div class="rv-grid-stats">
+        <div class="rv-field">
+          <label class="rv-label" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+          {{ form.title }}
+        </div>
+        <div class="rv-field">
+          <label class="rv-label" for="{{ form.folder.id_for_label }}">{{ form.folder.label }}</label>
+          {{ form.folder }}
+        </div>
+        <div class="rv-field">
+          <label class="rv-label" for="{{ form.tags.id_for_label }}">{{ form.tags.label }}</label>
+          {{ form.tags }}
+        </div>
+      </div>
+
+      <div class="rv-study-split rv-field">
+        <div>
+          <label class="rv-label" for="{{ form.markdown_content.id_for_label }}">{{ form.markdown_content.label }}</label>
+          {{ form.markdown_content }}
+        </div>
+        <div>
+          <label class="rv-label">Pre-visualizacao</label>
+          <div class="rv-study-preview" id="rvMarkdownPreview"></div>
+        </div>
+      </div>
+
+      {% for field in form %}
+        {% for error in field.errors %}
+          <div class="rv-alert rv-alert-error">{{ error }}</div>
+        {% endfor %}
+      {% endfor %}
+
+      <div class="rv-study-actions">
+        <button type="submit" class="rv-btn">Salvar Nota</button>
+        {% if is_edit and note %}
+          <a href="{% url 'study_library:note_detail' note.pk %}" class="rv-btn rv-btn-secondary">Cancelar</a>
+        {% endif %}
+      </div>
+
+      <div class="rv-study-statusbar">
+        <span id="rvWordCount">0 palavras</span>
+        <span>Markdown local • sem alteracao no backend</span>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      var textarea = document.getElementById("{{ form.markdown_content.id_for_label }}");
+      var preview = document.getElementById("rvMarkdownPreview");
+      var counter = document.getElementById("rvWordCount");
+      if (!textarea || !preview) return;
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function renderMarkdown(raw) {
+        var text = escapeHtml(raw);
+        text = text.replace(/```([\s\S]*?)```/g, function (_, code) {
+          return "<pre><code>" + code.trim() + "</code></pre>";
+        });
+        text = text.replace(/^### (.*)$/gm, "<h3>$1</h3>");
+        text = text.replace(/^## (.*)$/gm, "<h2>$1</h2>");
+        text = text.replace(/^# (.*)$/gm, "<h1>$1</h1>");
+        text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        return text.replace(/\n/g, "<br>");
+      }
+
+      function update() {
+        var raw = textarea.value || "";
+        preview.innerHTML = renderMarkdown(raw);
+        if (counter) {
+          var words = raw.trim() ? raw.trim().split(/\s+/).length : 0;
+          counter.textContent = words + (words === 1 ? " palavra" : " palavras");
+        }
+      }
+
+      textarea.addEventListener("input", update);
+      update();
+    })();
+  </script>
+{% endblock %}

@@ -11,5 +11,6 @@ urlpatterns = [
     path("workspace/", include("workspace.urls")),
     path("evidence/", include("evidence.urls")),
     path("exports/", include("exports.urls")),
+    path("library/", include("study_library.urls")),
     path("", include("core.urls")),
 ]

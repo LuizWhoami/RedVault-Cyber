@@ -61,7 +61,12 @@
                 <span class="rv-nav-dot" aria-hidden="true"></span>
                 <span class="rv-nav-label">Knowledge Base</span>
               </a>
-            </li>
+            </li>        <li>
+          <a href="{% url 'study_library:home' %}" class="rv-nav-link {% if active_nav == 'study_library' %}is-active{% endif %}">
+            <span class="rv-nav-prompt">#</span>
+            <span>Biblioteca de Estudos</span>
+          </a>
+        </li>
             <li>
               <a
                 class="rv-nav-link {% if active_nav == 'ctf' %}is-active{% endif %}"
